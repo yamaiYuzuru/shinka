@@ -32,8 +32,21 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: docker build -t shinka:ci .
-      - run: SHINKA_ENV_FILE=.env.example docker compose config -q
+      - name: Test Compose readiness and login through a different host port
         working-directory: .
+        shell: bash
+        env:
+          COMPOSE_PROJECT_NAME: shinkatest
+          SHINKA_HOST_PORT: '901'
+        run: |
+          SHINKA_ENV_FILE=$(mktemp)
+          export SHINKA_ENV_FILE
+          printf 'JWT_SECRET=%s\nBOOTSTRAP_TOKEN=%s\n' "$(openssl rand -hex 48)" "$(openssl rand -hex 32)" > "$SHINKA_ENV_FILE"
+          docker tag shinka:ci shinkatest-backend
+          docker compose config -q
+          docker compose up --wait --no-build --wait-timeout 120
+          node --env-file="$SHINKA_ENV_FILE" tests/deployment.mjs
+          docker compose stop
       - name: Test packaging and verified SFTP transfers
         working-directory: .
         run: |
@@ -125,9 +138,6 @@ jobs:
         env:
           SHINKA_KEYSTORE_BASE64: ${{ secrets.SHINKA_KEYSTORE_BASE64 }}
           SHINKA_STORE_PASSWORD: ${{ secrets.SHINKA_STORE_PASSWORD }}
-          SHINKA_ALIAS: ${{ secrets.SHINKA_ALIAS }}
-          SHINKA_KEY_PASSWORD: ${{ secrets.SHINKA_KEY_PASSWORD }}
-          SHINKA_CERT_SHA256: ${{ secrets.SHINKA_CERT_SHA256 }}
         run: bash .github/scripts/sign-android.sh deliverables/Shinka-Android.apk
       - name: Publish application to SFTP
         if: >-

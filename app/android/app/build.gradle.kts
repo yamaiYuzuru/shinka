@@ -1,3 +1,5 @@
+import java.security.KeyStore
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -27,10 +29,19 @@ android {
 
     signingConfigs {
         if (System.getenv("SHINKA_KEYSTORE") != null) create("production") {
-            storeFile = file(System.getenv("SHINKA_KEYSTORE"))
-            storePassword = System.getenv("SHINKA_STORE_PASSWORD")
-            keyAlias = System.getenv("SHINKA_ALIAS")
-            keyPassword = System.getenv("SHINKA_KEY_PASSWORD")
+            val path = file(System.getenv("SHINKA_KEYSTORE"))
+            val password = requireNotNull(System.getenv("SHINKA_STORE_PASSWORD")) {
+                "SHINKA_STORE_PASSWORD is required when SHINKA_KEYSTORE is set"
+            }
+            val store = KeyStore.getInstance(path, password.toCharArray())
+            val aliases = store.aliases().toList().filter {
+                store.entryInstanceOf(it, KeyStore.PrivateKeyEntry::class.java)
+            }
+            require(aliases.size == 1) { "Expected exactly one private signing key" }
+            storeFile = path
+            storePassword = password
+            keyAlias = aliases.single()
+            keyPassword = password
         }
     }
     buildTypes {

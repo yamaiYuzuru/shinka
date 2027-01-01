@@ -11,4 +11,5 @@ COPY --from=build --chown=node:node /srv/dist dist
 COPY --from=build --chown=node:node /srv/node_modules node_modules
 COPY --chown=node:node package.json .
 USER node
+HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=3 CMD ["node","dist/healthcheck.js"]
 CMD ["node","dist/app.js"]

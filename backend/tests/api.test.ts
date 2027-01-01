@@ -14,6 +14,13 @@ test("private registration, rotation and revocation", async (t) => {
   });
   const api = request(app),
     url = "/api/v1/";
+  for (const path of ["/", "/health", "/api/v1", "/api/v1/health"]) {
+    await api
+      .get(path)
+      .expect(200, { data: { connected: true } })
+      .expect("Cache-Control", "no-store");
+  }
+  await api.get(url + "portfolios").expect(401);
   const credentials = { email: "test@example.org", password: randomUUID() };
   await api
     .post(url + "auth/register")

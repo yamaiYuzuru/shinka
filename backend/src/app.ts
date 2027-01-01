@@ -21,19 +21,20 @@ const log = winston.createLogger({
 export const app = express(),
   api = express.Router();
 if (process.env.TRUST_PROXY === "1") app.set("trust proxy", 1);
+app.use(helmet(), cors({ origin: process.env.CORS_ORIGIN || false }));
+// Orchestrators must be able to check readiness independently of sessions and request quotas.
+app.get(["/", "/health", "/api/v1", "/api/v1/health"], (_, res) => {
+  res
+    .set("Cache-Control", "no-store")
+    .status(mongoose.connection.readyState === 1 ? 200 : 503)
+    .json({ data: { connected: mongoose.connection.readyState === 1 } });
+});
 app.use(
-  helmet(),
-  cors({ origin: process.env.CORS_ORIGIN || false }),
   rateLimit({ limit: 300, windowMs: 60000, message: { error: "rate_limit" } }),
   express.json({ limit: "1mb" }),
 );
 app.use("/api/v1", api);
 api.get("/openapi.json", (_, res) => res.json(spec));
-api.get("/health", (_, res) => {
-  res
-    .status(mongoose.connection.readyState === 1 ? 200 : 503)
-    .json({ data: { connected: mongoose.connection.readyState === 1 } });
-});
 api.use((req, res, next) => {
   res.on("finish", () =>
     log.info("request", {

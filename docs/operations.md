@@ -17,7 +17,21 @@ sudo nginx -t && sudo systemctl reload nginx
 sudo certbot renew --dry-run
 ```
 
-Replace the example domain throughout. Configure a certificate renewal deploy hook to reload Nginx. Use TRUST_PROXY=1 only behind this single trusted proxy, which replaces X-Forwarded-For. Keep 8080 bound to loopback. Native clients do not need CORS. Set CORS_ORIGIN to a single authorized HTTPS origin if needed. Access tokens expire after 15 minutes. Session refresh expires after 30 days of inactivity. POST /api/v1/users/password with password and replacement revokes every session. Keep initial registration private until finished.
+Replace the example domain throughout. Configure a certificate renewal deploy hook to reload Nginx. Use TRUST_PROXY=1 only behind this single trusted proxy, which replaces X-Forwarded-For. Keep the published backend port bound to loopback. Native clients do not need CORS. Set CORS_ORIGIN to a single authorized HTTPS origin if needed. Access tokens expire after 15 minutes. Session refresh expires after 30 days of inactivity. POST /api/v1/users/password with password and replacement revokes every session. Keep initial registration private until finished.
+
+## Custom host port and health diagnostics
+
+Set `SHINKA_HOST_PORT=901` in the Compose project .env to listen on 127.0.0.1:901. With a custom environment file, also pass it to Compose with --env-file for variable interpolation. Keep the port inside the container at 8080. Remove custom healthcheck overrides that point to the host port. The image checks /api/v1/health on its own loopback interface. For a host Nginx deployment use `proxy_pass http://127.0.0.1:901;` and reload after nginx -t. An Nginx container on the same Compose network uses http://backend:8080 instead.
+
+```bash
+docker compose up -d --build --force-recreate --no-deps --wait backend
+docker compose ps
+docker compose exec -T backend node dist/healthcheck.js
+curl -i http://127.0.0.1:901/api/v1/health
+docker inspect --format '{{json .State.Health}}' "$(docker compose ps -q backend)"
+```
+
+The example assumes MongoDB is already running. A refused TCP connection indicates an unreachable listener. HTTP 503 indicates that the API has lost its database connection. The readiness URLs /, /health, /api/v1 and /api/v1/health accept anonymous GET requests on the backend. A 401 on /api/v1/portfolios requires a valid Bearer token. A 401 with error credentials on POST /api/v1/auth/login means the credentials were rejected. If only the proxy returns 401 on the health path, check its authentication rules and forwarding destination. Never delete the database volume to troubleshoot a login error.
 
 ## Updates and recovery
 
