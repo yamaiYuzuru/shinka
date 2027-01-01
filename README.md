@@ -4,7 +4,7 @@
 
 Shinka is a self-hosted portfolio journal and research client. Enter transactions, inspect prices and sources, and compare your assessment with optional Dot reports. There is no brokerage or order execution interface.
 
-**Development release.** Use fictional data while evaluating it. The API and database have been exercised together. Native releases, live feeds, push delivery and distribution rights still need validation. See [the implementation checklist](ROADMAP.md) before trusting results with real money.
+**Development release.** Use fictional data while evaluating it. The API and database have been exercised together. Hosted CI builds Windows and Linux release bundles and an Android debug APK. Device testing, signing, live feeds, push delivery and distribution rights still need validation. See [the implementation checklist](ROADMAP.md) before trusting results with real money.
 
 ## Try it
 

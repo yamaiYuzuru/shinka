@@ -1,6 +1,6 @@
 # Shinka release checklist
 
-Development milestone 0.1. Completed items describe implemented paths. Partial items need more work or live verification. Unchecked items are release work. The native apps and live integrations are not cleared for production use.
+Development milestone 0.1. Completed items describe implemented paths. Partial items need more work or live verification. Unchecked items are release work. Hosted CI builds the native clients. Real-device validation and live integrations remain release gates.
 
 ## 1 · Repository, persistence and authentication
 
@@ -19,7 +19,7 @@ Development milestone 0.1. Completed items describe implemented paths. Partial i
 
 - [x] Android, Linux and Windows projects, Shinka artwork, Material 3 themes, adaptive navigation, dashboard, assets, portfolios, transaction forms, cache encryption and isolated read-only demo
 - **Partial** German and English interface, interactive charts, source metadata, settings, watchlist and asset comparisons. Some controls use schema field names or raw provider views. The client reads the first page of collections. Theme and learning preferences reset on restart.
-- [ ] Complete translation and accessibility review, native release builds, device tests, chart usability testing and end-to-end remote sign-in on each platform
+- [ ] Complete translation and accessibility review, signed release APK, device tests, chart usability testing and end-to-end remote sign-in on each platform
 
 ## 4 · Research
 
@@ -46,6 +46,7 @@ Development milestone 0.1. Completed items describe implemented paths. Partial i
 - [x] Flutter dependency lock check, analysis, debug asset bundle, four unit and widget tests including encrypted cache, demo and responsive navigation
 - [x] Docker image, Compose startup, registration, booking and backup recovery into a separate database
 - [x] Dynamic OpenAPI, CI workflow, deployment, provider and Dot guides
-- [ ] Run hosted CI, validate Nginx/HTTPS and signing, confirm vendor rights and test all external transports with restricted credentials
+- [x] GitHub Actions built and packaged Windows x64, Linux x64 and Android debug, built the backend image and tested the external SFTP uploader against a local OpenSSH subsystem.
+- [ ] Validate Nginx/HTTPS and signing, confirm vendor rights and test all external transports with restricted credentials
 
-The build environment returned HTTP 403 for storage.googleapis.com Flutter GTK and Android Maven artifacts. Windows packaging requires a Windows runner. The provider documentation sites checked here also denied access. See [market data](docs/market.md) and [operations](docs/operations.md).
+The local cloud workspace returned HTTP 403 for storage.googleapis.com Flutter GTK and Android Maven artifacts. Windows packaging requires a Windows runner. The provider documentation sites checked here also denied access. See [market data](docs/market.md) and [operations](docs/operations.md).
