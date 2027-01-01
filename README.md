@@ -61,3 +61,7 @@ The Express server exposes generated OpenAPI 3.1 at `GET /api/v1/openapi.json`. 
 The backend owns money calculations, sessions, provider credentials, schedules and MongoDB. User-owned records are partitioned by owner, kind and key. Each portfolio is an optimistically versioned document, so a replay and write can succeed atomically without a replica set. Keep a single backend instance for this release. The native Material 3 client uses Riverpod, GoRouter, Dio, fl_chart, secure storage and an AES-GCM encrypted Sembast response cache. Market responses and AI reports remain separate from the ledger.
 
 The existing [GNU AGPL version 3](LICENSE) applies. Keep source available as required by the license when deploying modifications. Provider data and third-party dependencies have separate terms.
+
+## Build downloads
+
+See [external SFTP publication](docs/uploads.md) for workflow triggers, server layout, required Actions secrets and integrity checks.

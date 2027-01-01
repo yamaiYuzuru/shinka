@@ -1,10 +1,16 @@
 name: Shinka
-on: [push, pull_request]
+on:
+  push:
+    branches: ["**"]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
+
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       mongo:
         image: mongo:8.0
@@ -13,8 +19,10 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -23,9 +31,36 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
-      - run: docker build .
+      - run: docker build -t shinka:ci .
       - run: SHINKA_ENV_FILE=.env.example docker compose config -q
         working-directory: .
+      - name: Test packaging and verified SFTP transfers
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y openssh-sftp-server
+          python3 -m unittest discover -s tests -v
+      - name: Package server image and deployment files
+        working-directory: .
+        shell: bash
+        run: |
+          mkdir deliverables
+          docker save shinka:ci | gzip > deliverables/Shinka-Backend-linux-amd64.tar.gz
+          gzip -t deliverables/Shinka-Backend-linux-amd64.tar.gz
+          git archive -o deliverables/Shinka-Source.tar.gz --prefix=shinka/ HEAD
+      - name: Publish backend to SFTP
+        if: >-
+          success() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+          (github.ref == 'refs/heads/main' || (github.ref_protected && startsWith(github.ref, 'refs/tags/v')))
+        uses: ./.github/actions/upload-external
+        with:
+          name: Backend-linux-amd64
+          path: deliverables
+          host: ${{ secrets.ARTIFACT_HOST }}
+          user: ${{ secrets.ARTIFACT_USER }}
+          ssh-key: ${{ secrets.ARTIFACT_SSH_KEY }}
+          known-hosts: ${{ secrets.ARTIFACT_KNOWN_HOSTS }}
+
   flutter:
     strategy:
       fail-fast: false
@@ -33,18 +68,26 @@ jobs:
         include:
           - os: ubuntu-24.04
             target: linux
+            package: Linux-x64
           - os: ubuntu-24.04
             target: apk --debug
+            package: Android
           - os: windows-2022
             target: windows
+            package: Windows-x64
     runs-on: ${{ matrix.os }}
     defaults:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        if: matrix.target == 'apk --debug'
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v5
+        if: matrix.package == 'Android'
         with:
           distribution: temurin
           java-version: 17
@@ -65,3 +108,18 @@ jobs:
         env:
           CMAKE_POLICY_VERSION_MINIMUM: '3.5'
         run: ../.github/scripts/build-windows.ps1
+      - name: Verify and package application
+        working-directory: .
+        run: python .github/scripts/package.py ${{ matrix.package }}
+      - name: Publish application to SFTP
+        if: >-
+          success() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+          (github.ref == 'refs/heads/main' || (github.ref_protected && startsWith(github.ref, 'refs/tags/v')))
+        uses: ./.github/actions/upload-external
+        with:
+          name: ${{ matrix.package }}
+          path: deliverables
+          host: ${{ secrets.ARTIFACT_HOST }}
+          user: ${{ secrets.ARTIFACT_USER }}
+          ssh-key: ${{ secrets.ARTIFACT_SSH_KEY }}
+          known-hosts: ${{ secrets.ARTIFACT_KNOWN_HOSTS }}

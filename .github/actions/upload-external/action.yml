@@ -1,0 +1,37 @@
+# Adapted from Kaze and SoraCord (GPLv3). See docs/uploads.md.
+name: Upload external artifact
+description: Upload build artifacts to self-hosted SFTP storage
+
+inputs:
+  name:
+    description: Artifact name
+    required: true
+  path:
+    description: Flat directory containing the deliverables
+    required: true
+  host:
+    description: SFTP server hostname
+    required: true
+  user:
+    description: SFTP username
+    required: true
+  ssh-key:
+    description: Private deployment key
+    required: true
+  known-hosts:
+    description: Verified SSH host keys
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Upload artifact
+      shell: bash
+      env:
+        ARTIFACT_NAME: ${{ inputs.name }}
+        SOURCE_DIR: ${{ inputs.path }}
+        ARTIFACT_HOST: ${{ inputs.host }}
+        ARTIFACT_USER: ${{ inputs.user }}
+        ARTIFACT_SSH_KEY: ${{ inputs.ssh-key }}
+        ARTIFACT_KNOWN_HOSTS: ${{ inputs.known-hosts }}
+      run: python "$GITHUB_ACTION_PATH/upload.py"
