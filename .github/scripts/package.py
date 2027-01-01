@@ -15,12 +15,12 @@ def require(path):
 def package(build, output, target):
     output.mkdir(exist_ok=False)
     if target == "Android":
-        apk = build / "app/outputs/flutter-apk/app-debug.apk"
+        apk = build / "app/outputs/flutter-apk/app-release.apk"
         require(apk)
         with zipfile.ZipFile(apk) as archive:
             if "AndroidManifest.xml" not in archive.namelist() or archive.testzip():
                 raise ValueError("Invalid APK")
-        shutil.copyfile(apk, output / "Shinka-Android-debug.apk")
+        shutil.copyfile(apk, output / "Shinka-Android.apk")
         return
     if target == "Linux-x64":
         bundle = build / "linux/x64/release/bundle"

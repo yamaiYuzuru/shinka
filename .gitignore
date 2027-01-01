@@ -7,3 +7,6 @@ dist/
 *.keystore
 google-services.json
 __pycache__/
+*.p12
+*.pfx
+*.jks.b64

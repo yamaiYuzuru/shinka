@@ -78,7 +78,7 @@ class _Workspace extends ConsumerState<Workspace> {
           linux: LinuxInitializationSettings(defaultActionName: 'Shinka'),
           windows: WindowsInitializationSettings(
             appName: 'Shinka',
-            appUserModelId: 'org.shinka.shinka',
+            appUserModelId: 'eu.yuzuru.shinka',
             guid: '0351237a-89c3-4786-a03d-7128b2cd56e9',
           ),
         ),

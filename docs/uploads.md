@@ -1,6 +1,6 @@
 # External build storage
 
-The Shinka workflow publishes directly to the self-hosted OpenSSH SFTP service. It does not create GitHub Releases or use GitHub's artifact store. Every job packages its own tested target. A successful job may publish while another platform is still building. The Android package uses the debug signing identity and is for testing only.
+The Shinka workflow publishes directly to the self-hosted OpenSSH SFTP service. It does not create GitHub Releases or use GitHub's artifact store. Every job packages its own tested target. A successful job may publish while another platform is still building. Only Android releases that pass the [signing checks](android-signing.md) can be published.
 
 ## One-time setup
 
@@ -23,7 +23,7 @@ The server path is /uploads/yamaiYuzuru-shinka/RUN_ID-RUN_ATTEMPT/TARGET/deliver
 
 | Target | Contents |
 | --- | --- |
-| Android | Shinka-Android-debug.apk |
+| Android | Shinka-Android.apk |
 | Linux-x64 | Shinka-Linux-x64.tar.gz with executable, libraries and assets |
 | Windows-x64 | Shinka-Windows-x64.zip with executable, libraries and assets |
 | Backend-linux-amd64 | Shinka-Backend-linux-amd64.tar.gz (docker load, tag shinka:ci) and Shinka-Source.tar.gz (tracked sources and deployment files) |

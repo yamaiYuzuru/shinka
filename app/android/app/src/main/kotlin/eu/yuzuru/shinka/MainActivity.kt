@@ -1,4 +1,4 @@
-package org.shinka.shinka
+package eu.yuzuru.shinka
 
 import io.flutter.embedding.android.FlutterActivity
 

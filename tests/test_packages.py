@@ -44,10 +44,10 @@ class Packages(unittest.TestCase):
         with self.assertRaises(ValueError):
             package(self.root, self.out, "Windows-x64")
 
-    def test_debug_apk(self):
-        path = self.root / "app/outputs/flutter-apk/app-debug.apk"
+    def test_release_apk(self):
+        path = self.root / "app/outputs/flutter-apk/app-release.apk"
         path.parent.mkdir(parents=True)
         with zipfile.ZipFile(path, "w") as archive:
             archive.writestr("AndroidManifest.xml", "fixture")
         package(self.root, self.out, "Android")
-        self.assertEqual((self.out / "Shinka-Android-debug.apk").read_bytes(), path.read_bytes())
+        self.assertEqual((self.out / "Shinka-Android.apk").read_bytes(), path.read_bytes())
