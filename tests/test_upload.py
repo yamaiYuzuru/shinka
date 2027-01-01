@@ -1,4 +1,5 @@
 # Adapted from Kaze and SoraCord (GPLv3). See docs/uploads.md.
+import io
 import os
 import subprocess
 import sys
@@ -132,7 +133,10 @@ class Upload(unittest.TestCase):
         env = dict(GITHUB_REF="refs/heads/main", GITHUB_EVENT_NAME="push",
                    GITHUB_STEP_SUMMARY=str(summary))
         with patch.dict(os.environ, env, clear=True), patch.object(upload, "batch") as send:
-            upload.main()
+            # Keep the simulated skip out of GitHub's live workflow annotations.
+            with patch("sys.stdout", new_callable=io.StringIO) as stdout:
+                upload.main()
+                self.assertIn("::notice::External upload skipped", stdout.getvalue())
             send.assert_not_called()
             self.assertIn("skipped", summary.read_text())
             os.environ.update(GITHUB_REF="refs/tags/v1.2.3", GITHUB_REF_PROTECTED="true")
