@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+*.archive*
+*.pem
+*.jks
+*.keystore
+google-services.json

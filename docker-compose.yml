@@ -1,0 +1,30 @@
+services:
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    networks: [private]
+    volumes: [database:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 15s
+      timeout: 8s
+      retries: 5
+  backend:
+    build: backend
+    restart: unless-stopped
+    env_file: ${SHINKA_ENV_FILE:-.env}
+    environment:
+      MONGO_URI: mongodb://mongo:27017/shinka
+      NODE_ENV: production
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks: [private, default]
+    ports: ["127.0.0.1:8080:8080"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api/v1/health').then(r=>process.exit(+!r.ok))"]
+networks:
+  private:
+    internal: true
+volumes:
+  database:
