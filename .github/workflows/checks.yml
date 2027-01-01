@@ -35,7 +35,7 @@ jobs:
             target: linux
           - os: ubuntu-24.04
             target: apk --debug
-          - os: windows-latest
+          - os: windows-2022
             target: windows
     runs-on: ${{ matrix.os }}
     defaults:
@@ -58,4 +58,10 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze
       - run: flutter test
-      - run: flutter build ${{ matrix.target }}
+      - if: runner.os != 'Windows'
+        run: flutter build ${{ matrix.target }}
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          CMAKE_POLICY_VERSION_MINIMUM: '3.5'
+        run: ../.github/scripts/build-windows.ps1
