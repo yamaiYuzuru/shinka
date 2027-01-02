@@ -31,6 +31,18 @@ void main() {
     await tester.tap(find.text('Dividenden').last);
     await tester.pumpAndSettle();
     expect(find.text('Jahreserträge'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.more_horiz));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Marktnachrichten').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Fiktives Zentralbank-Ereignis'), findsOneWidget);
+    await tester.tap(find.text('Fiktives Zentralbank-Ereignis'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Reines Demo-Beispiel, keine echte Meldung.'),
+      findsOneWidget,
+    );
+    expect(find.text('Fiktive Quelle'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

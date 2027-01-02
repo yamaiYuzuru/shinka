@@ -239,6 +239,194 @@ class _Workspace extends ConsumerState<Workspace> {
     );
   }
 
+  List marketNewsItems = [];
+  int marketNewsPage = 1;
+  bool marketNewsLoading = false, marketNewsError = false;
+  String marketNewsCategory = '', marketNewsSeverity = '';
+
+  Future<void> loadMarketNews({int? page}) async {
+    if (marketNewsLoading || !mounted) return;
+    final next = page ?? marketNewsPage;
+    setState(() {
+      marketNewsLoading = true;
+      marketNewsError = false;
+    });
+    try {
+      final query = Uri(
+        queryParameters: {
+          'page': '$next',
+          'limit': '20',
+          if (marketNewsCategory.isNotEmpty) 'category': marketNewsCategory,
+          if (marketNewsSeverity.isNotEmpty) 'severity': marketNewsSeverity,
+        },
+      ).query;
+      final rows =
+          await client.call(client.demo ? 'market-news' : 'market-news?$query')
+              as List;
+      if (!mounted) return;
+      setState(() {
+        marketNewsItems = client.demo
+            ? rows
+                  .where(
+                    (n) =>
+                        (marketNewsCategory.isEmpty ||
+                            n['category'] == marketNewsCategory) &&
+                        (marketNewsSeverity.isEmpty ||
+                            n['severity'] == marketNewsSeverity),
+                  )
+                  .toList()
+            : rows;
+        marketNewsPage = next;
+      });
+    } catch (_) {
+      if (mounted) setState(() => marketNewsError = true);
+    } finally {
+      if (mounted) setState(() => marketNewsLoading = false);
+    }
+  }
+
+  List<Widget> marketNews() => [
+    Text(
+      tr(
+        'Globale Ereignisse unabhängig von deinen Wertpapieren. Dot liefert die Zusammenfassung; Quellen selbst prüfen.',
+        'Global events independent of your assets. Dot provides the summary; verify the sources yourself.',
+      ),
+    ),
+    Wrap(
+      spacing: 16,
+      children: [
+        DropdownButton<String>(
+          value: marketNewsCategory,
+          items: [
+            for (final c in [
+              '',
+              'macro',
+              'central-bank',
+              'geopolitics',
+              'regulation',
+              'markets',
+              'commodities',
+              'currencies',
+              'industry',
+              'other',
+            ])
+              DropdownMenuItem(
+                value: c,
+                child: Text(
+                  c.isEmpty ? tr('Alle Themen', 'All topics') : label(c),
+                ),
+              ),
+          ],
+          onChanged: marketNewsLoading
+              ? null
+              : (v) {
+                  setState(() => marketNewsCategory = v!);
+                  loadMarketNews(page: 1);
+                },
+        ),
+        DropdownButton<String>(
+          value: marketNewsSeverity,
+          items: [
+            for (final level in [
+              '',
+              'informational',
+              'low',
+              'medium',
+              'high',
+              'critical',
+            ])
+              DropdownMenuItem(
+                value: level,
+                child: Text(
+                  level.isEmpty
+                      ? tr('Alle Stufen', 'All severities')
+                      : label(level),
+                ),
+              ),
+          ],
+          onChanged: marketNewsLoading
+              ? null
+              : (v) {
+                  setState(() => marketNewsSeverity = v!);
+                  loadMarketNews(page: 1);
+                },
+        ),
+      ],
+    ),
+    if (marketNewsLoading) const LinearProgressIndicator(),
+    if (marketNewsError) ...[
+      Text(
+        tr(
+          'Marktnachrichten konnten nicht geladen werden. Serverversion und Verbindung prüfen.',
+          'Market news could not be loaded. Check server version and connection.',
+        ),
+      ),
+      action(tr('Erneut versuchen', 'Retry'), () => loadMarketNews(page: 1)),
+    ] else if (!marketNewsLoading && marketNewsItems.isEmpty)
+      heading(tr('Keine Marktnachrichten', 'No market news')),
+    if (!marketNewsError)
+      for (final n in marketNewsItems)
+        Card(
+          child: ExpansionTile(
+            title: Text(n['title']),
+            subtitle: Text(
+              "${displayDate(n['occurredAt'])} · ${label(n['category'])} · ${label(n['severity'])}",
+            ),
+            childrenPadding: const EdgeInsets.all(14),
+            expandedCrossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                "Dot · ${label(n['quality'])}${n['stale'] == true ? ' ⚠' : ''}",
+              ),
+              Text(tr('KI-Zusammenfassung', 'AI summary')),
+              SelectableText(n['summary']),
+              if (n['marketImpact'] != null) ...[
+                Text(
+                  tr(
+                    'Mögliche Marktauswirkungen (Einschätzung)',
+                    'Potential market impact (assessment)',
+                  ),
+                ),
+                SelectableText(n['marketImpact']),
+              ],
+              for (final s in n['sources'])
+                ListTile(
+                  title: Text(s['publisher']),
+                  subtitle: Text(
+                    "${s['url']}\n${s['publishedAt']} · ${s['retrievedAt']}",
+                  ),
+                  trailing: const Icon(Icons.open_in_new),
+                  onTap: () => launchUrl(
+                    Uri.parse(s['url']),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                ),
+            ],
+          ),
+        ),
+    if (!marketNewsError)
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          IconButton(
+            tooltip: tr('Vorherige Seite', 'Previous page'),
+            onPressed: !marketNewsLoading && marketNewsPage > 1
+                ? () => loadMarketNews(page: marketNewsPage - 1)
+                : null,
+            icon: const Icon(Icons.chevron_left),
+          ),
+          Text("${tr('Seite', 'Page')} $marketNewsPage"),
+          IconButton(
+            tooltip: tr('Nächste Seite', 'Next page'),
+            onPressed: !marketNewsLoading && marketNewsItems.length == 20
+                ? () => loadMarketNews(page: marketNewsPage + 1)
+                : null,
+            icon: const Icon(Icons.chevron_right),
+          ),
+        ],
+      ),
+  ];
+
   List<Widget> watches() => [
     if (!client.demo)
       action('+ Watchlist', () async {
@@ -1224,6 +1412,7 @@ class _Workspace extends ConsumerState<Workspace> {
     4 => watches(),
     5 => dividends(),
     6 => notices(),
+    8 => marketNews(),
     _ => [
       ...preferences(),
       SwitchListTile(
@@ -1254,6 +1443,7 @@ class _Workspace extends ConsumerState<Workspace> {
       tr('Dividenden', 'Dividends'),
       tr('Meldungen', 'Notifications'),
       tr('Einstellungen', 'Settings'),
+      tr('Marktnachrichten', 'Market news'),
     ];
     final icons = [
       Icons.space_dashboard_outlined,
@@ -1264,8 +1454,13 @@ class _Workspace extends ConsumerState<Workspace> {
       Icons.savings_outlined,
       Icons.notifications_outlined,
       Icons.settings_outlined,
+      Icons.public,
     ];
-    void go(int v) => setState(() => index = v);
+    void go(int v) {
+      setState(() => index = v);
+      if (v == 8) loadMarketNews();
+    }
+
     return Scaffold(
       appBar: AppBar(
         leading: Padding(
@@ -1275,7 +1470,10 @@ class _Workspace extends ConsumerState<Workspace> {
         title: Text(client.demo ? 'Shinka · DEMO · Simulation' : 'Shinka'),
         actions: [
           if (client.offline) const Text('Offline'),
-          IconButton(onPressed: load, icon: const Icon(Icons.refresh)),
+          IconButton(
+            onPressed: index == 8 ? () => loadMarketNews() : load,
+            icon: const Icon(Icons.refresh),
+          ),
         ],
       ),
       body: Row(
@@ -1307,7 +1505,7 @@ class _Workspace extends ConsumerState<Workspace> {
                     Row(
                       children: [
                         Expanded(child: heading(labels[index])),
-                        if (current.isNotEmpty)
+                        if (index != 8 && current.isNotEmpty)
                           Flexible(
                             child: DropdownButton<String>(
                               isExpanded: true,
@@ -1329,7 +1527,7 @@ class _Workspace extends ConsumerState<Workspace> {
                                     },
                             ),
                           ),
-                        if (!client.demo)
+                        if (index != 8 && !client.demo)
                           IconButton(
                             tooltip: 'Portfolio +',
                             onPressed: () async => save(

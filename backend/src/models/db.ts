@@ -30,6 +30,7 @@ const schema = new Schema(
 );
 schema.index({ owner: 1, kind: 1, key: 1 }, { unique: true });
 schema.index({ owner: 1, kind: 1, createdAt: -1 });
+schema.index({ owner: 1, kind: 1, "data.eventTime": -1, _id: -1 });
 export const RecordModel = model("Record", schema);
 export async function connect(uri: string) {
   await mongoose.connect(uri);
