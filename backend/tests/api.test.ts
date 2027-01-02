@@ -247,6 +247,129 @@ test("tenant isolation, transaction correction and atomic import", async (t) => 
   }
   const h = await login("one@example.org"),
     other = await login("two@example.org");
+  // Global news has no dependency on assets or portfolios.
+  const key = (
+    await api
+      .post(url + "dot/key")
+      .set(h)
+      .expect(200)
+  ).body.data;
+  const news = {
+    schemaVersion: "1.0",
+    eventId: "example-central-bank-2025-01-02",
+    generatedAt: "2025-01-02T12:00:00Z",
+    occurredAt: "2025-01-02T10:00:00Z",
+    category: "central-bank",
+    severity: "high",
+    quality: "partial",
+    title: "Fictional rate announcement",
+    summary: "Example only",
+    marketImpact: "Possible implications, not a confirmed effect.",
+    sources: [
+      {
+        publisher: "Example",
+        url: "https://example.org/rates",
+        publishedAt: "2025-01-02T10:00:00Z",
+        retrievedAt: "2025-01-02T11:00:00Z",
+      },
+    ],
+  };
+  const submitNews = (body: object) =>
+    api
+      .post(url + "dot/v1/market-news")
+      .set("X-Dot-Key", key)
+      .send(body);
+  await api
+    .post(url + "dot/v1/market-news")
+    .set(h)
+    .send(news)
+    .expect(401);
+  await api
+    .get(url + "market-news")
+    .set("X-Dot-Key", key)
+    .expect(401);
+  await submitNews({ ...news, asset: randomUUID() }).expect(400);
+  await submitNews({ ...news, sources: [] }).expect(400);
+  await submitNews({ ...news, severity: "unknown" }).expect(400);
+  await submitNews({
+    ...news,
+    sources: [{ ...news.sources[0], url: "http://example.org/rates" }],
+  }).expect(400);
+  const responses = await Promise.all([submitNews(news), submitNews(news)]);
+  if (
+    responses
+      .map((r) => r.status)
+      .sort()
+      .join(",") !== "200,201"
+  )
+    throw Error("concurrent news deduplication");
+  await submitNews({
+    ...news,
+    generatedAt: "2025-01-03T12:00:00Z",
+    sources: [{ ...news.sources[0], retrievedAt: "2025-01-03T11:00:00Z" }],
+  }).expect(200, { data: { id: responses[0].body.data.id, duplicate: true } });
+  await submitNews({ ...news, title: "Conflicting title" }).expect(409);
+  await submitNews({
+    ...news,
+    eventId: "example-macro-2025-01-03",
+    occurredAt: "2025-01-03T10:00:00Z",
+    generatedAt: "2025-01-03T12:00:00Z",
+    category: "macro",
+  }).expect(201);
+  await api
+    .get(url + "market-news?limit=1")
+    .set(h)
+    .expect(200)
+    .expect((r) => {
+      if (r.body.data[0].category !== "macro" || r.body.data.length !== 1)
+        throw Error("news sorting/pagination");
+    });
+  await api
+    .get(url + "market-news?limit=1&page=2")
+    .set(h)
+    .expect(200)
+    .expect((r) => {
+      if (r.body.data[0].eventId !== news.eventId) throw Error("news page 2");
+    });
+  await api
+    .get(url + "market-news?category=central-bank&severity=high")
+    .set(h)
+    .expect(200)
+    .expect((r) => {
+      const event = r.body.data[0];
+      if (
+        r.body.data.length !== 1 ||
+        event.verification !== "agent-supplied" ||
+        event.sources[0].publisher !== "Example" ||
+        event.fingerprint ||
+        event.eventTime
+      )
+        throw Error("news provenance or filtering");
+    });
+  await api
+    .get(url + "market-news?category=unknown")
+    .set(h)
+    .expect(400);
+  await api
+    .get(url + "market-news")
+    .set(other)
+    .expect(200)
+    .expect((r) => {
+      if (r.body.data.length !== 0) throw Error("global news tenant leak");
+    });
+  await api
+    .get(url + "news")
+    .set(h)
+    .expect(200)
+    .expect((r) => {
+      if (r.body.data.length !== 0) throw Error("security news polluted");
+    });
+  await api
+    .delete(url + "dot/key")
+    .set(h)
+    .expect(204);
+  await submitNews({ ...news, eventId: "revoked" }).expect(401);
+
   const p = (
     await api
       .post(url + "portfolios")

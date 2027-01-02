@@ -244,6 +244,25 @@ const sample = <String, dynamic>{
       },
     ],
   },
+  'market-news': [
+    {
+      'title': 'Fiktives Zentralbank-Ereignis',
+      'occurredAt': '2025-12-31T12:00:00Z',
+      'category': 'central-bank',
+      'severity': 'medium',
+      'quality': 'partial',
+      'summary': 'Reines Demo-Beispiel, keine echte Meldung.',
+      'marketImpact': 'Mögliche Auswirkungen auf Anleihemärkte.',
+      'sources': [
+        {
+          'publisher': 'Fiktive Quelle',
+          'url': 'https://example.org/demo',
+          'publishedAt': '2025-12-31T12:00:00Z',
+          'retrievedAt': '2025-12-31T13:00:00Z',
+        },
+      ],
+    },
+  ],
   'snapshots': [forDemo],
   'assets/a/quote': {
     'source': 'Simulation',

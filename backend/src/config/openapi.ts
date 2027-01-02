@@ -1,6 +1,7 @@
 import { preferences } from "../schemas/preferences.js";
 import { observation } from "../routes/manual.js";
 import { z } from "zod";
+import { marketNews, marketNewsQuery } from "../schemas/marketNews.js";
 import { report } from "../schemas/research.js";
 import { entry, asset, currency } from "../services/ledger.js";
 import { scenario } from "../services/scenario.js";
@@ -98,6 +99,67 @@ add("/settings", "put", settings);
 add("/logout", "post");
 add("/dot/key", "post delete");
 add("/dot/v1/reports", "post", report);
+add("/dot/v1/market-news", "post", marketNews);
+add("/market-news", "get");
+const newsAcknowledgement = z.toJSONSchema(
+  z.object({ data: z.object({ id: z.string(), duplicate: z.boolean() }) }),
+);
+const newsPayload = z.toJSONSchema(marketNews);
+const response = (description: string, schema?: object) => ({
+  description,
+  ...(schema && { content: { "application/json": { schema } } }),
+});
+paths["/dot/v1/market-news"].post = {
+  ...(paths["/dot/v1/market-news"].post as object),
+  responses: {
+    201: response("Created", newsAcknowledgement),
+    200: response("Duplicate", newsAcknowledgement),
+    400: response("Invalid payload"),
+    401: response("Missing, invalid or revoked Dot key"),
+    409: response("Conflicting event content"),
+  },
+};
+const query = z.toJSONSchema(marketNewsQuery, { io: "input" });
+paths["/market-news"].get = {
+  ...(paths["/market-news"].get as object),
+  parameters: Object.entries(query.properties ?? {}).map(([name, schema]) => ({
+    name,
+    in: "query",
+    schema,
+  })),
+  responses: {
+    200: response("Account-scoped news page", {
+      type: "object",
+      required: ["data", "page", "limit"],
+      properties: {
+        data: {
+          type: "array",
+          items: {
+            ...newsPayload,
+            required: [
+              ...(newsPayload.required ?? []),
+              "id",
+              "createdAt",
+              "verification",
+              "stale",
+            ],
+            properties: {
+              ...newsPayload.properties,
+              id: { type: "string" },
+              createdAt: { type: "string", format: "date-time" },
+              verification: { const: "agent-supplied" },
+              stale: { type: "boolean" },
+            },
+          },
+        },
+        page: { type: "integer" },
+        limit: { type: "integer" },
+      },
+    }),
+    400: response("Invalid query"),
+    401: response("Missing or invalid session"),
+  },
+};
 add("/research/{asset}/request", "post");
 add("/notifications/{id}", "put");
 add("/simulate", "post", scenario);

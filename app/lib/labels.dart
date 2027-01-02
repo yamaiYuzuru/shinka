@@ -69,6 +69,23 @@ String label(String key) {
     'quarterly': 'Vierteljährlich',
     'annual': 'Jährlich',
     'cash': 'Bar halten',
+    'macro': 'Konjunktur',
+    'central-bank': 'Zentralbanken',
+    'geopolitics': 'Geopolitik',
+    'regulation': 'Regulierung',
+    'markets': 'Märkte',
+    'commodities': 'Rohstoffe',
+    'currencies': 'Währungen',
+    'industry': 'Branchen',
+    'other': 'Sonstiges',
+    'informational': 'Information',
+    'low': 'Niedrig',
+    'medium': 'Mittel',
+    'high': 'Hoch',
+    'critical': 'Kritisch',
+    'partial': 'Teilweise geprüft',
+    'conflicting': 'Widersprüchlich',
+    'reviewed': 'Geprüft durch Dot',
   };
   return tr(de[key] ?? key, key);
 }

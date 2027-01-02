@@ -4,6 +4,7 @@ import { RecordModel as Store, User } from "../models/db.js";
 import { digest, token, fail } from "../middleware/auth.js";
 import { report, changes } from "../schemas/research.js";
 import { collection, find } from "../repositories/records.js";
+import { registerMarketNews } from "./marketNews.js";
 export const dot = Router(),
   research = Router();
 collection(research, "research");
@@ -23,6 +24,7 @@ dot.use("/dot/v1", async (req, res, next) => {
   res.locals.owner = user.id;
   next();
 });
+registerMarketNews(dot, research);
 dot.post("/dot/v1/reports", async (req, res) => {
   const data = report.parse(req.body),
     owner = res.locals.owner;
